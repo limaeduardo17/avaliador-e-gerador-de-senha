@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Senhas Pro - Filtros Avançados</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .container { background-color: #1e293b; padding: 2rem; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); width: 100%; max-width: 450px; }
+        h1 { font-size: 1.5rem; margin-bottom: 1.5rem; text-align: center; color: #38bdf8; }
+        .input-container { display: flex; gap: 10px; margin-bottom: 1.5rem; }
+        input[type="text"] { flex: 1; padding: 12px; border-radius: 6px; border: 2px solid #334155; background-color: #0f172a; color: #fff; font-size: 1.1rem; text-align: center; outline: none; }
+        button { cursor: pointer; border: none; border-radius: 6px; font-weight: bold; transition: all 0.2s; }
+        #copy-btn { padding: 0 15px; background-color: #334155; color: #f8fafc; }
+        #copy-btn:hover { background-color: #475569; }
+        .range-container { margin-bottom: 1.5rem; }
+        .range-container label { display: block; margin-bottom: 8px; font-size: 0.9rem; }
+        input[type="range"] { width: 100%; accent-color: #38bdf8; }
+        
+        .section-title { font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; margin-top: 10px; border-bottom: 1px solid #334155; padding-bottom: 4px;}
+        .options-container { display: flex; flex-direction: column; gap: 10px; margin-bottom: 1.5rem; }
+        .option-row { display: flex; align-items: center; gap: 10px; }
+        .option-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #38bdf8; cursor: pointer; }
+        .option-row label { cursor: pointer; font-size: 0.95rem; }
+        
+        .strength-meter { text-align: center; padding: 8px; border-radius: 6px; background-color: #334155; font-size: 0.9rem; margin-bottom: 1.5rem; font-weight: bold; }
+        .main-btn { width: 100%; padding: 14px; background-color: #38bdf8; color: #0f172a; font-size: 1rem; }
+        .main-btn:hover { background-color: #0ea5e9; transform: translateY(-1px); }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Gerador Pro + Filtros</h1>
+        
+        <div class="input-container">
+            <input type="text" id="password" readonly placeholder="Clique em Gerar">
+            <button id="copy-btn" onclick="copyPassword()">Copiar</button>
+        </div>
+
+        <div class="range-container">
+            <label for="length-slider">Tamanho: <span id="length-val">14</span> caracteres</label>
+            <input type="range" id="length-slider" min="6" max="30" value="14" oninput="updateSlider()">
+        </div>
+
+        <div class="options-container">
+            <div class="section-title">Componentes da Senha</div>
+            <div class="option-row">
+                <input type="checkbox" id="chk-uppercase" checked>
+                <label for="chk-uppercase">Letras Maiúsculas (A-Z)</label>
+            </div>
+            <div class="option-row">
+                <input type="checkbox" id="chk-lowercase" checked>
+                <label for="chk-lowercase">Letras Minúsculas (a-z)</label>
+            </div>
+            <div class="option-row">
+                <input type="checkbox" id="chk-numbers" checked>
+                <label for="chk-numbers">Números (0-9)</label>
+            </div>
+            <div class="option-row">
+                <input type="checkbox" id="chk-symbols" checked>
+                <label for="chk-symbols">Símbolos (!@#$)</label>
+            </div>
+
+            <div class="section-title">Filtros Avançados</div>
+            <!-- NOVO FILTRO 1: Evitar ambiguidade -->
+            <div class="option-row">
+                <input type="checkbox" id="filter-ambiguous">
+                <label for="filter-ambiguous">Evitar parecidos (ex: 0, O, i, l, 1)</label>
+            </div>
+            <!-- NOVO FILTRO 2: Começar obrigatoriamente com letra -->
+            <div class="option-row">
+                <input type="checkbox" id="filter-start-letter">
+                <label for="filter-start-letter">Começar obrigatoriamente com letra</label>
+            </div>
+            <!-- NOVO FILTRO 3: Proibir repetição de caracteres -->
+            <div class="option-row">
+                <input type="checkbox" id="filter-no-repeat">
+                <label for="filter-no-repeat">Não repetir caracteres na senha</label>
+            </div>
+        </div>
+
+        <div class="strength-meter" id="strength-bar">Força da Senha</div>
+
+        <button class="main-btn" onclick="generatePassword()">Gerar Senha Personalizada</button>
+    </div>
+
+    <script>
+        function updateSlider() {
+            const slider = document.getElementById('length-slider');
+            document.getElementById('length-val').innerText = slider.value;
+        }
+
+        function generatePassword() {
+            const length = parseInt(document.getElementById('length-slider').value);
+            const hasUpper = document.getElementById('chk-uppercase').checked;
+            const hasLower = document.getElementById('chk-lowercase').checked;
+            const hasNumber = document.getElementById('chk-numbers').checked;
+            const hasSymbol = document.getElementById('chk-symbols').checked;
+            
+            // Filtros avançados ativos?
+            const avoidAmbiguous = document.getElementById('filter-ambiguous').checked;
+            const mustStartLetter = document.getElementById('filter-start-letter').checked;
+            const noRepeat = document.getElementById('filter-no-repeat').checked;
+
+            let upperChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            let lowerChars = "abcdefghijklmnopqrstuvwxyz";
+            let numberChars = "0123456789";
+            let symbolChars = "!@#$%^&*()_+-=[]{}|;:,.<>?";
+
+            // Se o filtro de ambiguidade estiver ativo, limpamos os caracteres confusos
+            if (avoidAmbiguous) {
+                upperChars = upperChars.replace(/[OI]/g, '');
+                lowerChars = lowerChars.replace(/[l|io]/g, '');
+                numberChars = numberChars.replace(/[01]/g, '');
+                symbolChars = symbolChars.replace(/[|.,;:]/g, '');
+            }
+
+            let allowedChars = "";
+            let letterChars = ""; // Usado caso precise começar apenas com letra
+
+            if (hasUpper) { allowedChars += upperChars; letterChars += upperChars; }
+            if (hasLower) { allowedChars += lowerChars; letterChars += lowerChars; }
+            if (hasNumber) allowedChars += numberChars;
+            if (hasSymbol) allowedChars += symbolChars;
+
+            if (allowedChars === "") {
+                alert("Por favor, selecione pelo menos um componente base!");
+                return;
+            }
+
+            if (mustStartLetter && letterChars === "") {
+                alert("Para começar com uma letra, ative Maiúsculas ou Minúsculas!");
+                return;
+            }
+
+            // Validação de limite caso o usuário tente gerar uma senha longa sem repetir caracteres
+            if (noRepeat && length > allowedChars.length) {
+                alert(`Com os filtros atuais, você só tem ${allowedChars.length} caracteres disponíveis. Aumente as opções ou diminua o tamanho para menos de ${allowedChars.length}!`);
+                return;
+            }
+
+            let generatedPassword = "";
+
+            for (let i = 0; i < length; i++) {
+                let pool = allowedChars;
+                
+                // Se for a primeira posição e o filtro "começar com letra" estiver ativo
+                if (i === 0 && mustStartLetter) {
+                    pool = letterChars;
+                }
+
+                let randomChar = pool[Math.floor(Math.random() * pool.length)];
+
+                // Se o filtro "não repetir" estiver ativo, rodamos um loop até achar um único
+                if (noRepeat) {
+                    let tentativas = 0;
+                    while (generatedPassword.includes(randomChar) && tentativas < 1000) {
+                        randomChar = pool[Math.floor(Math.random() * pool.length)];
+                        tentativas++;
+                    }
+                }
+
+                generatedPassword += randomChar;
+            }
+
+            document.getElementById('password').value = generatedPassword;
+            updateStrength(length, hasUpper, hasLower, hasNumber, hasSymbol, noRepeat);
+        }
+
+        function updateStrength(length, upper, lower, number, symbol, noRepeat) {
+            const strengthBar = document.getElementById('strength-bar');
+            let typesCount = upper + lower + number + symbol;
+            
+            // Senhas sem repetição tendem a ser um pouco mais fáceis de prever se o tamanho for curto, mas o tamanho ainda manda.
+            if (length < 10 || typesCount <= 1) {
+                strengthBar.innerText = "Força: Fraca 🔴";
+                strengthBar.style.backgroundColor = "#ef4444";
+                strengthBar.style.color = "#fff";
+            } else if (length < 14 || typesCount <= 3) {
+                strengthBar.innerText = "Força: Média 🟡";
+                strengthBar.style.backgroundColor = "#eab308";
+                strengthBar.style.color = "#000";
+            } else {
+                strengthBar.innerText = "Força: Forte 💪🟢";
+                strengthBar.style.backgroundColor = "#22c55e";
+                strengthBar.style.color = "#fff";
+            }
+        }
+
+        function copyPassword() {
+            const passwordInput = document.getElementById('password');
+            if (passwordInput.value === "" || passwordInput.value === "Clique em Gerar") return;
+
+            passwordInput.select();
+            navigator.clipboard.writeText(passwordInput.value).then(() => {
+                const copyBtn = document.getElementById('copy-btn');
+                copyBtn.innerText = "Pronto!";
+                setTimeout(() => copyBtn.innerText = "Copiar", 1500);
+            });
+        }
+    </script>
+</body>
+</html>
